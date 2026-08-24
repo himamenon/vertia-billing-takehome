@@ -104,3 +104,35 @@ upgrade/downgrade UI (the data model supports scheduled plan changes via
 `CustomerPricePlan.effective_from`, but there's no endpoint to create one), and
 the anomaly check runs live per-request rather than being precomputed — fine
 at this scale, called out as a scaling concern in DESIGN.md.
+
+## Issues found and fixed during local verification
+
+Three integration bugs surfaced when actually running this end to end (as
+opposed to just reading the code), and are worth naming rather than hiding:
+
+1. **Missing CORS configuration.** The frontend (`:5173`) and backend
+   (`:8000`) are different origins; nothing in the initial settings allowed
+   the browser to call across them. Fixed with `django-cors-headers`,
+   scoped to the known local dev origin (`CORS_ALLOWED_ORIGINS`), not a
+   wildcard — see `config/settings.py`.
+
+2. **`CursorPagination` needs `ordering` on a dedicated pagination class, not
+   the viewset.** DRF's cursor paginator has its own `ordering` attribute
+   (defaulting to `-created`, which none of these models have) and does not
+   pick up a viewset's `queryset.order_by(...)`. Fixed by adding
+   `billing/pagination.py` with one small `CursorPagination` subclass per
+   resource, each pointing at the actual ordering field, and setting
+   `pagination_class` on each viewset.
+
+3. **`ApiKeyAuthentication` was missing `authenticate_header()`.** DRF
+   silently downgrades a 401 (`NotAuthenticated`/`AuthenticationFailed`) to
+   403 whenever no configured authenticator implements
+   `authenticate_header()`, because a 401 without a `WWW-Authenticate` header
+   is technically invalid HTTP. This meant every unauthenticated or
+   invalid-key request on `/v1/*` was reporting 403 instead of 401 — same
+   security outcome (access still denied), but the wrong status code. Fixed
+   by adding `authenticate_header()` to return `"Bearer"`.
+
+All three are fixed in the code as submitted; the full test suite (30 tests,
+including real-thread concurrency tests against Postgres) passes cleanly
+after the fixes.
