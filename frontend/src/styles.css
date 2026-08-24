@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  margin: 0;
+  background: #f7f7f8;
+  color: #1a1a1a;
+}
+.container { max-width: 960px; margin: 0 auto; padding: 24px; }
+nav { display: flex; gap: 16px; padding: 12px 24px; background: #1a1a1a; }
+nav a { color: white; text-decoration: none; font-weight: 500; }
+nav a.active { text-decoration: underline; }
+h1 { font-size: 22px; }
+h2 { font-size: 18px; margin-top: 32px; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #ddd; font-size: 14px; }
+input, textarea, button { font-size: 14px; padding: 8px; margin: 4px 0; }
+input[type="text"], input[type="number"], textarea { width: 100%; max-width: 400px; }
+button { cursor: pointer; background: #1a1a1a; color: white; border: none; border-radius: 4px; padding: 8px 16px; }
+button:disabled { background: #999; cursor: not-allowed; }
+.card { background: white; border: 1px solid #e0e0e0; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.error { color: #b00020; font-size: 14px; margin: 8px 0; }
+.success { color: #146c2e; font-size: 14px; margin: 8px 0; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+.badge.draft { background: #eee; }
+.badge.issued { background: #fff3cd; }
+.badge.paid { background: #d4edda; }
+.badge.anomaly { background: #f8d7da; color: #721c24; }
+.bar-row { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.bar-track { background: #e8e8e8; height: 16px; border-radius: 3px; flex: 1; overflow: hidden; }
+.bar-fill { background: #1a1a1a; height: 100%; }

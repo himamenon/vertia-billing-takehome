@@ -1,0 +1,86 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: vertia_billing
+      POSTGRES_USER: vertia
+      POSTGRES_PASSWORD: devpassword
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vertia -d vertia_billing"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: dev-secret-key-do-not-use-in-production
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "*"
+      POSTGRES_DB: vertia_billing
+      POSTGRES_USER: vertia
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      PAYMENT_WEBHOOK_SECRET: dev-webhook-secret
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # A scheduled job mechanism as simple as the brief allows: a loop that calls
+  # the management command on an interval. AggregationJobRun's row lock (see
+  # billing/management/commands/aggregate_usage_windows.py) is what makes it
+  # safe for this to occasionally overlap a slow run rather than needing a real
+  # scheduler like Celery beat.
+  scheduler:
+    build: ./backend
+    command: >
+      sh -c "sleep 10 &&
+             while true; do
+               python manage.py aggregate_usage_windows;
+               python manage.py generate_invoices;
+               python manage.py issue_invoices;
+               sleep 60;
+             done"
+    volumes:
+      - ./backend:/app
+    environment:
+      DJANGO_SECRET_KEY: dev-secret-key-do-not-use-in-production
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "*"
+      POSTGRES_DB: vertia_billing
+      POSTGRES_USER: vertia
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      PAYMENT_WEBHOOK_SECRET: dev-webhook-secret
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    command: npm run dev -- --host 0.0.0.0
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: "http://localhost:8000"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
