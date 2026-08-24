@@ -2,6 +2,7 @@ from django.contrib import admin
 
 from .models import (
     ApiKey,
+    AuditLog,
     Credit,
     Customer,
     CustomerPricePlan,
@@ -14,10 +15,28 @@ from .models import (
     WebhookDelivery,
 )
 
-# AuditLog is deliberately NOT registered here — Django admin's default
-# ModelAdmin allows delete, which would defeat the point of an append-only audit
-# trail. If audit visibility in admin is wanted later, it needs a ModelAdmin with
-# has_delete_permission/has_change_permission returning False, not the default.
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    """Read-only in admin: viewable for inspection/debugging, but no add,
+    change, or delete permission — the append-only guarantee (also enforced
+    at the model layer via AuditLog.save()/delete()) holds here too, so
+    there's no UI path that could tempt someone into 'just fixing' an entry."""
+
+    list_display = ("created_at", "actor", "action", "target_type", "target_id")
+    list_filter = ("action", "target_type")
+    search_fields = ("target_id", "reason")
+    readonly_fields = [f.name for f in AuditLog._meta.fields]
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 admin.site.register(Customer)
 admin.site.register(PricePlan)
